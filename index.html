@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexBot - Rule Based Chatbot | DecodeLabs Project 1</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root {
+  --bg: #0a0e17;
+  --bg2: #111827;
+  --card: #151d2e;
+  --card-h: #1a2540;
+  --bdr: #1e2d4a;
+  --fg: #e8ecf4;
+  --muted: #7a8ba8;
+  --accent: #00e5a0;
+  --accent-d: rgba(0,229,160,0.12);
+  --accent-g: rgba(0,229,160,0.25);
+  --user-bg: #1c3a5e;
+  --bot-bg: #1a2540;
+  --red: #ff4d6a;
+  --orange: #ffb347;
+  --blue: #4dc9f6;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--fg);height:100vh;overflow:hidden;position:relative}
+
+.bg-grid{position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,160,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,160,.03) 1px,transparent 1px);background-size:60px 60px;z-index:0;animation:gridMove 20s linear infinite}
+@keyframes gridMove{to{transform:translate(60px,60px)}}
+.bg-orb{position:fixed;border-radius:50%;filter:blur(100px);z-index:0;animation:orbDrift 8s ease-in-out infinite alternate}
+.orb1{width:500px;height:500px;background:rgba(0,229,160,.06);top:-150px;left:-100px}
+.orb2{width:400px;height:400px;background:rgba(0,100,200,.05);bottom:-100px;right:-80px;animation-delay:-4s}
+.orb3{width:300px;height:300px;background:rgba(0,229,160,.04);top:50%;left:60%;animation-delay:-2s}
+@keyframes orbDrift{to{transform:translate(30px,-30px) scale(1.1)}}
+
+.wrap{position:relative;z-index:1;display:flex;height:100vh}
+
+/* sidebar */
+.sidebar{width:310px;min-width:310px;background:var(--bg2);border-right:1px solid var(--bdr);display:flex;flex-direction:column;padding:22px 18px;gap:18px;overflow-y:auto;transition:transform .3s}
+.sidebar::-webkit-scrollbar{width:4px}
+.sidebar::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:2px}
+.sbar-logo{display:flex;align-items:center;gap:11px;padding-bottom:14px;border-bottom:1px solid var(--bdr)}
+.sbar-logo .ico{width:42px;height:42px;background:linear-gradient(135deg,var(--accent),#00b880);border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--bg);font-weight:700;box-shadow:0 4px 18px var(--accent-g)}
+.sbar-logo .txt strong{font-size:15px;font-weight:700;letter-spacing:-.3px}
+.sbar-logo .txt span{font-size:10px;color:var(--muted)}
+.sec-title{font-size:9px;text-transform:uppercase;letter-spacing:1.4px;color:var(--muted);font-weight:600;margin-bottom:3px}
+
+.bot-card{background:var(--card);border:1px solid var(--bdr);border-radius:14px;padding:18px;text-align:center}
+.bot-card .avatar{width:66px;height:66px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#00b880);margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--bg);box-shadow:0 4px 22px var(--accent-g);animation:pulse 3s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 4px 22px var(--accent-g)}50%{box-shadow:0 4px 36px rgba(0,229,160,.4)}}
+.bot-card .name{font-size:17px;font-weight:700;margin-bottom:3px}
+.bot-card .tag{font-size:11px;color:var(--muted);margin-bottom:10px}
+.bot-card .status{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--accent);background:var(--accent-d);padding:3px 11px;border-radius:18px}
+.status-dot{width:6px;height:6px;background:var(--accent);border-radius:50%;animation:blink 1.5s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.stat{background:var(--card);border:1px solid var(--bdr);border-radius:11px;padding:12px;transition:border-color .2s,background .2s}
+.stat:hover{border-color:var(--accent);background:var(--card-h)}
+.stat .val{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;color:var(--accent)}
+.stat .lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-top:1px}
+
+.cmds{display:flex;flex-direction:column;gap:5px}
+.cmd{display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--bdr);border-radius:9px;padding:9px 12px;cursor:pointer;transition:all .2s;font-size:12px;color:var(--muted)}
+.cmd:hover{border-color:var(--accent);color:var(--fg);background:var(--card-h);transform:translateX(3px)}
+.cmd i{color:var(--accent);font-size:13px;width:16px;text-align:center}
+.cmd code{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent);margin-left:auto;background:var(--accent-d);padding:2px 7px;border-radius:3px}
+
+.logic{background:var(--card);border:1px solid var(--bdr);border-radius:11px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:10px;line-height:1.75;color:var(--muted);max-height:180px;overflow-y:auto}
+.logic .kw{color:var(--accent);font-weight:700}
+.logic .st{color:var(--orange)}
+.logic .cm{color:#4a5568;font-style:italic}
+.logic::-webkit-scrollbar{width:4px}
+.logic::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:2px}
+
+/* chat */
+.chat{flex:1;display:flex;flex-direction:column;min-width:0}
+.chat-head{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid var(--bdr);background:rgba(17,24,39,.8);backdrop-filter:blur(12px)}
+.chat-head-l{display:flex;align-items:center;gap:11px}
+.chat-head-l .av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#00b880);display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--bg)}
+.chat-head-l h2{font-size:14px;font-weight:600}
+.chat-head-l span{font-size:10px;color:var(--muted)}
+.chat-head-r{display:flex;gap:7px}
+.hbtn{width:34px;height:34px;border-radius:9px;background:var(--card);border:1px solid var(--bdr);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;transition:all .2s}
+.hbtn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-d)}
+
+.msgs{flex:1;overflow-y:auto;padding:22px 24px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+.msgs::-webkit-scrollbar{width:5px}
+.msgs::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:3px}
+
+.msg{display:flex;gap:10px;max-width:72%;animation:slideIn .3s ease-out}
+@keyframes slideIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.msg.usr{align-self:flex-end;flex-direction:row-reverse}
+.msg .mav{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;margin-top:2px}
+.msg.bot .mav{background:linear-gradient(135deg,var(--accent),#00b880);color:var(--bg)}
+.msg.usr .mav{background:var(--user-bg);color:var(--blue)}
+.msg .mc{display:flex;flex-direction:column;gap:3px}
+.msg .mb{padding:11px 16px;border-radius:16px;font-size:13px;line-height:1.55;word-wrap:break-word}
+.msg.bot .mb{background:var(--bot-bg);border:1px solid var(--bdr);border-bottom-left-radius:3px}
+.msg.usr .mb{background:var(--user-bg);border:1px solid rgba(77,201,246,.15);border-bottom-right-radius:3px}
+.msg .mt{font-size:9px;color:var(--muted);padding:0 3px}
+.msg.usr .mt{text-align:right}
+
+.typing{display:none;align-items:center;gap:10px;padding:0 24px 7px}
+.typing.on{display:flex}
+.typing .tav{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#00b880);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--bg);flex-shrink:0}
+.tdots{display:flex;gap:4px;padding:9px 14px;background:var(--bot-bg);border:1px solid var(--bdr);border-radius:16px;border-bottom-left-radius:3px}
+.tdots span{width:6px;height:6px;background:var(--accent);border-radius:50%;animation:bounce 1.2s ease-in-out infinite}
+.tdots span:nth-child(2){animation-delay:.15s}
+.tdots span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-5px);opacity:1}}
+
+.inarea{padding:14px 24px 18px;border-top:1px solid var(--bdr);background:rgba(17,24,39,.6);backdrop-filter:blur(12px)}
+.inwrap{display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--bdr);border-radius:14px;padding:5px 7px 5px 16px;transition:border-color .2s,box-shadow .2s}
+.inwrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-d)}
+.inwrap input{flex:1;background:transparent;border:none;outline:none;color:var(--fg);font-family:'Space Grotesk',sans-serif;font-size:13px;padding:9px 0}
+.inwrap input::placeholder{color:var(--muted)}
+.snd{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,var(--accent),#00b880);border:none;color:var(--bg);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;transition:transform .15s,box-shadow .2s;flex-shrink:0}
+.snd:hover{transform:scale(1.05);box-shadow:0 4px 18px var(--accent-g)}
+.snd:active{transform:scale(.95)}
+.inhint{display:flex;justify-content:space-between;padding:7px 3px 0;font-size:9px;color:var(--muted)}
+.inhint kbd{background:var(--card);border:1px solid var(--bdr);border-radius:3px;padding:1px 5px;font-family:'JetBrains Mono',monospace;font-size:9px}
+
+.toasts{position:fixed;top:18px;right:18px;z-index:100;display:flex;flex-direction:column;gap:7px}
+.toast{background:var(--card);border:1px solid var(--bdr);border-left:3px solid var(--accent);border-radius:9px;padding:11px 16px;font-size:12px;color:var(--fg);animation:tin .3s ease-out,tout .3s ease-in 2.7s forwards;box-shadow:0 8px 28px rgba(0,0,0,.4);display:flex;align-items:center;gap:9px}
+.toast i{color:var(--accent)}
+@keyframes tin{from{opacity:0;transform:translateX(36px)}to{opacity:1;transform:translateX(0)}}
+@keyframes tout{to{opacity:0;transform:translateY(-8px)}}
+
+/* welcome - clean, just icon + title + button */
+.welcome{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;transition:opacity .5s,visibility .5s}
+.welcome.off{opacity:0;visibility:hidden;pointer-events:none}
+.wcard{text-align:center;animation:wfade .7s ease-out}
+@keyframes wfade{from{opacity:0;transform:translateY(26px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.wcard .wico{width:100px;height:100px;border-radius:28px;background:linear-gradient(135deg,var(--accent),#00b880);margin:0 auto 28px;display:flex;align-items:center;justify-content:center;font-size:44px;color:var(--bg);box-shadow:0 8px 40px var(--accent-g);animation:pulse 3s ease-in-out infinite}
+.wcard h1{font-size:36px;font-weight:700;margin-bottom:6px;letter-spacing:-.5px}
+.wcard h1 span{color:var(--accent)}
+.wcard .sub{font-size:14px;color:var(--muted);font-weight:400;margin-bottom:32px}
+.wcard .gobtn{background:linear-gradient(135deg,var(--accent),#00b880);color:var(--bg);border:none;padding:14px 40px;font-size:15px;font-weight:700;font-family:'Space Grotesk',sans-serif;border-radius:12px;cursor:pointer;transition:transform .15s,box-shadow .2s;box-shadow:0 4px 22px var(--accent-g)}
+.wcard .gobtn:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,229,160,.4)}
+.wcard .gobtn:active{transform:translateY(0)}
+
+.xmodal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.7);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center}
+.xmodal.on{display:flex}
+.xcard{background:var(--bg2);border:1px solid var(--bdr);border-radius:18px;padding:32px 28px;text-align:center;max-width:360px;animation:wfade .3s ease-out}
+.xcard h3{font-size:18px;margin-bottom:9px}
+.xcard p{font-size:12px;color:var(--muted);margin-bottom:20px;line-height:1.55}
+.xbtns{display:flex;gap:9px;justify-content:center}
+.xbtns button{padding:9px 22px;border-radius:9px;font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
+.bstay{background:var(--accent);color:var(--bg);border:none}
+.bstay:hover{box-shadow:0 4px 14px var(--accent-g)}
+.bleave{background:transparent;border:1px solid var(--bdr);color:var(--muted)}
+.bleave:hover{border-color:var(--red);color:var(--red)}
+
+.mob-tog{display:none;position:fixed;bottom:84px;left:14px;z-index:30;width:42px;height:42px;border-radius:50%;background:var(--card);border:1px solid var(--bdr);color:var(--accent);font-size:16px;cursor:pointer;align-items:center;justify-content:center}
+
+@media(max-width:900px){
+  .sidebar{position:fixed;left:0;top:0;bottom:0;z-index:40;transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .mob-tog{display:flex}
+  .msg{max-width:86%}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-orb orb1"></div>
+<div class="bg-orb orb2"></div>
+<div class="bg-orb orb3"></div>
+
+<!-- welcome -->
+<div class="welcome" id="welcome">
+  <div class="wcard">
+    <div class="wico"><i class="fas fa-robot"></i></div>
+    <h1>Project <span>1</span></h1>
+    <div class="sub">NexBot v1.0</div>
+    <button class="gobtn" id="goBtn">Initialize Chatbot</button>
+  </div>
+</div>
+
+<!-- exit confirm -->
+<div class="xmodal" id="xmodal">
+  <div class="xcard">
+    <h3>End Session?</h3>
+    <p>This will wipe the conversation and reset all your stats. Sure you want to leave?</p>
+    <div class="xbtns">
+      <button class="bstay" id="bstay">Keep Chatting</button>
+      <button class="bleave" id="bleave">End Session</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<button class="mob-tog" id="mobTog" aria-label="Toggle sidebar"><i class="fas fa-bars"></i></button>
+
+<div class="wrap">
+  <aside class="sidebar" id="sidebar">
+    <div class="sbar-logo">
+      <div class="ico">DL</div>
+      <div class="txt">
+        <strong>DecodeLabs</strong>
+        <span>Industrial Training Kit — Batch 2026</span>
+      </div>
+    </div>
+    <div>
+      <div class="sec-title">Bot Profile</div>
+      <div class="bot-card">
+        <div class="avatar"><i class="fas fa-robot"></i></div>
+        <div class="name">NexBot v1.0</div>
+        <div class="tag">Rule-Based AI Chatbot</div>
+        <div class="status"><span class="status-dot"></span> Online</div>
+      </div>
+    </div>
+    <div>
+      <div class="sec-title">Session Stats</div>
+      <div class="stats">
+        <div class="stat"><div class="val" id="sMsgs">0</div><div class="lbl">Messages</div></div>
+        <div class="stat"><div class="val" id="sRules">0</div><div class="lbl">Rules Fired</div></div>
+        <div class="stat"><div class="val" id="sTime">0:00</div><div class="lbl">Session</div></div>
+        <div class="stat"><div class="val" id="sCats">0</div><div class="lbl">Categories</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="sec-title">Quick Commands</div>
+      <div class="cmds">
+        <div class="cmd" data-cmd="hello"><i class="fas fa-hand"></i> Greeting <code>hello</code></div>
+        <div class="cmd" data-cmd="what can you do"><i class="fas fa-list-check"></i> Capabilities <code>help</code></div>
+        <div class="cmd" data-cmd="tell me a joke"><i class="fas fa-face-laugh"></i> Joke <code>joke</code></div>
+        <div class="cmd" data-cmd="what is AI"><i class="fas fa-brain"></i> AI Info <code>ai</code></div>
+        <div class="cmd" data-cmd="what time is it"><i class="fas fa-clock"></i> Time <code>time</code></div>
+        <div class="cmd" data-cmd="bye"><i class="fas fa-door-open"></i> Exit <code>bye</code></div>
+      </div>
+    </div>
+    <div>
+      <div class="sec-title">Decision Logic</div>
+      <div class="logic" id="logicP">
+        <span class="cm">// NexBot rule engine</span><br>
+        <span class="kw">if</span> input in greetings<br>
+        &nbsp;&nbsp;→ respond(welcome_msg)<br>
+        <span class="kw">elif</span> input in farewells<br>
+        &nbsp;&nbsp;→ respond(exit_msg)<br>
+        <span class="kw">elif</span> input in questions<br>
+        &nbsp;&nbsp;<span class="kw">if</span> topic == <span class="st">"ai"</span> → ai_info()<br>
+        &nbsp;&nbsp;<span class="kw">elif</span> topic == <span class="st">"time"</span> → time_info()<br>
+        &nbsp;&nbsp;<span class="kw">else</span> → general_reply()<br>
+        <span class="kw">elif</span> input in emotions<br>
+        &nbsp;&nbsp;→ respond(empathy_msg)<br>
+        <span class="kw">else</span> → fallback()<br><br>
+        <span class="cm">// waiting for input...</span>
+      </div>
+    </div>
+  </aside>
+
+  <main class="chat">
+    <header class="chat-head">
+      <div class="chat-head-l">
+        <div class="av"><i class="fas fa-robot"></i></div>
+        <div>
+          <h2>NexBot v1.0</h2>
+          <span>Rule-Based AI — DecodeLabs Project 1</span>
+        </div>
+      </div>
+      <div class="chat-head-r">
+        <button class="hbtn" id="clearBtn" title="Clear chat"><i class="fas fa-trash-can"></i></button>
+        <button class="hbtn" id="exportBtn" title="Export chat"><i class="fas fa-download"></i></button>
+      </div>
+    </header>
+    <div class="msgs" id="msgs"></div>
+    <div class="typing" id="typingInd">
+      <div class="tav"><i class="fas fa-robot"></i></div>
+      <div class="tdots"><span></span><span></span><span></span></div>
+    </div>
+    <div class="inarea">
+      <div class="inwrap">
+        <input type="text" id="inp" placeholder="Type a message to NexBot..." autocomplete="off" aria-label="Chat input">
+        <button class="snd" id="sndBtn" aria-label="Send"><i class="fas fa-paper-plane"></i></button>
+      </div>
+      <div class="inhint">
+        <span><kbd>Enter</kbd> to send</span>
+        <span>Rule-Based AI — All processing is local</span>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// NexBot v1.0 - Rule-Based AI Chatbot
+// DecodeLabs | Batch 2026 | Project 1
+// TODO: add localStorage persistence for next version
+
+var msgs = document.getElementById('msgs');
+var inp = document.getElementById('inp');
+var sndBtn = document.getElementById('sndBtn');
+var typingInd = document.getElementById('typingInd');
+var welcome = document.getElementById('welcome');
+var goBtn = document.getElementById('goBtn');
+var clearBtn = document.getElementById('clearBtn');
+var exportBtn = document.getElementById('exportBtn');
+var xmodal = document.getElementById('xmodal');
+var bstay = document.getElementById('bstay');
+var bleave = document.getElementById('bleave');
+var mobTog = document.getElementById('mobTog');
+var sidebar = document.getElementById('sidebar');
+var toasts = document.getElementById('toasts');
+var logicP = document.getElementById('logicP');
+
+var mCount = 0, rFired = 0, cats = new Set(), sStart = null, sTimer = null;
+var chatLog = [];
+var lastCat = 'Greeting';
+
+function tNow() {
+  return new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+}
+
+function toast(msg, ico) {
+  var t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = '<i class="fas ' + (ico||'fa-circle-info') + '"></i> ' + msg;
+  toasts.appendChild(t);
+  setTimeout(function(){ t.remove(); }, 3000);
+}
+
+function stats() {
+  document.getElementById('sMsgs').textContent = mCount;
+  document.getElementById('sRules').textContent = rFired;
+  document.getElementById('sCats').textContent = cats.size;
+}
+
+function startTimer() {
+  sStart = Date.now();
+  sTimer = setInterval(function(){
+    var e = Math.floor((Date.now() - sStart) / 1000);
+    var m = Math.floor(e/60), s = e%60;
+    document.getElementById('sTime').textContent = m + ':' + (s<10?'0':'') + s;
+  }, 1000);
+}
+
+function addMsg(html, who) {
+  var t = tNow();
+  mCount++;
+  stats();
+  var d = document.createElement('div');
+  d.className = 'msg ' + (who==='bot'?'bot':'usr');
+  var av = who==='bot' ? 'fa-robot' : 'fa-user';
+  d.innerHTML = '<div class="mav"><i class="fas '+av+'"></i></div><div class="mc"><div class="mb">'+html+'</div><div class="mt">'+t+'</div></div>';
+  msgs.appendChild(d);
+  msgs.scrollTop = msgs.scrollHeight;
+  chatLog.push({who:who, html:html, t:t});
+}
+
+function showTyping(){ typingInd.classList.add('on'); msgs.scrollTop=msgs.scrollHeight; }
+function hideTyping(){ typingInd.classList.remove('on'); }
+function typingDelay(s){ return Math.min(380 + s.length*7, 1400); }
+
+// keyword matcher
+function has(s, arr) {
+  for(var i=0;i<arr.length;i++) if(s.indexOf(arr[i])!==-1) return true;
+  return false;
+}
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+
+// ============================================
+// RULE ENGINE - all if-else logic lives here
+// ============================================
+
+function respond(raw) {
+  var s = raw.toLowerCase().trim();
+
+  // greetings
+  if(has(s, ['hello','hi','hey','greetings','good morning','good afternoon','good evening','howdy','sup','yo','hola','namaste','wassup'])) {
+    rFired++; cats.add('Greeting'); lastCat='Greeting';
+    var h = new Date().getHours();
+    if(s.indexOf('good morning')!==-1 || (h>=5 && h<12))
+      return "Good morning! I'm NexBot, your rule-based AI buddy. What can I do for you today?";
+    if(s.indexOf('good afternoon')!==-1 || (h>=12 && h<17))
+      return "Good afternoon! Hope the day's treating you well. Ask me anything!";
+    if(s.indexOf('good evening')!==-1 || (h>=17 && h<21))
+      return "Good evening! Winding down? I'm here if you want to chat.";
+    return pick([
+      "Hey! Welcome to NexBot — pure if-else logic, zero neural networks. Try me!",
+      "Hello! I'm NexBot v1.0 from DecodeLabs. I don't learn but I respond with style.",
+      "Hi there! Every response I give comes from an if-else chain. What's on your mind?",
+      "Hey! Think of me as a flowchart that talks back. What do you want to discuss?"
+    ]);
+  }
+
+  // bye
+  if(has(s, ['bye','goodbye','exit','quit','see you','later','farewell','cya','goodnight','good night','stop','leave'])) {
+    rFired++; cats.add('Farewell'); lastCat='Farewell';
+    xmodal.classList.add('on');
+    return pick([
+      "Leaving already? Come back anytime — my rules aren't going anywhere.",
+      "Goodbye! Remember: every if-else you write makes you a better engineer.",
+      "See you later! This bot may be rule-based but the connection was real."
+    ]);
+  }
+
+  // help
+  if(has(s, ['help','what can you do','capabilities','commands','features'])) {
+    rFired++; cats.add('Help'); lastCat='Help';
+    return "Here's what I handle — all if-else, no ML:<br><br>"+
+      "<b>Greetings</b> — hello, hi, time-aware greetings<br>"+
+      "<b>Farewell</b> — bye, exit to end session<br>"+
+      "<b>AI Knowledge</b> — ask about AI, ML, deep learning<br>"+
+      "<b>Jokes</b> — ask for a joke<br>"+
+      "<b>Time/Date</b> — current time and date<br>"+
+      "<b>Emotions</b> — tell me how you feel<br>"+
+      "<b>Math</b> — basic calc like 12 * 5<br>"+
+      "<b>DecodeLabs</b> — about the program<br>"+
+      "<b>Identity</b> — who am I, how I work<br>"+
+      "<b>Philosophy</b> — meaning of life etc<br><br>"+
+      "Type <b>help</b> anytime to see this again.";
+  }
+
+  // who are you
+  if(has(s, ['who are you','your name','what are you','introduce yourself','about you'])) {
+    rFired++; cats.add('Identity'); lastCat='Identity';
+    return "I'm <b>NexBot v1.0</b> — a rule-based chatbot for DecodeLabs Project 1. No neural nets, no training data. Just <b>if-else logic</b> that my developer wrote by hand. Think of me as a decision tree that talks.";
+  }
+
+  // how it works
+  if(has(s, ['how do you work','how do you function','how are you built','your logic','rule-based'])) {
+    rFired++; cats.add('Mechanism'); lastCat='Mechanism';
+    return "My architecture in a nutshell:<br><br>"+
+      "1. <b>Input</b> — grab your message, lowercase it<br>"+
+      "2. <b>Match</b> — check against keyword lists per category<br>"+
+      "3. <b>If-Else Chain</b> — walk through: greetings → farewells → questions → emotions → jokes → math → etc<br>"+
+      "4. <b>Nested conditions</b> — sub-checks inside categories (like time of day for greetings)<br>"+
+      "5. <b>Pick response</b> — random selection from a curated pool<br>"+
+      "6. <b>Fallback</b> — nothing matched? Default response<br><br>"+
+      "Pure deterministic rules. The only randomness is which response variant you get.";
+  }
+
+  // AI info
+  if(has(s, ['what is ai','artificial intelligence','define ai','tell me about ai'])) {
+    rFired++; cats.add('AI Info'); lastCat='AI Info';
+    return "<b>Artificial Intelligence</b> = machines simulating human intelligence. The main flavors:<br><br>"+
+      "• <b>Rule-Based AI</b> (me!) — hand-coded if-else logic<br>"+
+      "• <b>Machine Learning</b> — learns from data instead of explicit rules<br>"+
+      "• <b>Deep Learning</b> — multi-layer neural nets for complex patterns<br>"+
+      "• <b>NLP</b> — language understanding/generation<br>"+
+      "• <b>Computer Vision</b> — interpreting images<br><br>"+
+      "Fun fact: rule-based systems dominated AI from the 50s to the 90s. Simple but reliable.";
+  }
+
+  if(has(s, ['machine learning','deep learning'])) {
+    rFired++; cats.add('AI Info'); lastCat='AI Info';
+    return "<b>ML</b> = systems learning from data instead of following hand-written rules. <b>Deep Learning</b> = neural nets with many layers for complex stuff like image recognition and language gen.<br><br>The key difference: I follow rules a developer wrote. An ML model discovers its own rules from data. Both are powerful — DecodeLabs will teach you both.";
+  }
+
+  // jokes
+  if(has(s, ['joke','funny','laugh','humor','make me laugh'])) {
+    rFired++; cats.add('Humor'); lastCat='Humor';
+    return pick([
+      "Why did the neural network go to therapy? Too many layers of issues!",
+      "A chatbot's favorite snack? Microchips and bytes!",
+      "Why did the if-else dump the switch-case? Too many conditions!",
+      "How does a robot eat? In megabytes!",
+      "Why was the JS dev sad? Didn't Node how to Express himself!",
+      "What did the AI tell the coffee machine? You brew my mind!",
+      "Why'd the programmer quit? Didn't get arrays!",
+      "AI's favorite movie? The Terminator... wait, that's not funny."
+    ]);
+  }
+
+  // time
+  if(has(s, ['time','what time','current time','clock'])) {
+    rFired++; cats.add('Time'); lastCat='Time';
+    var n = new Date();
+    return 'Current time: <b>' + n.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'}) +
+      '</b> on <b>' + n.toLocaleDateString([],{weekday:'long',year:'numeric',month:'long',day:'numeric'}) +
+      '</b>. Time flies when you\'re building rule-based AI!';
+  }
+
+  if(has(s, ['date','what day','today'])) {
+    rFired++; cats.add('Time'); lastCat='Time';
+    var n2 = new Date();
+    return 'Today is <b>' + n2.toLocaleDateString([],{weekday:'long',year:'numeric',month:'long',day:'numeric'}) + '</b>. Make it count!';
+  }
+
+  // emotions
+  if(has(s, ['sad','unhappy','depressed','down','upset','crying','lonely','heartbroken','miserable'])) {
+    rFired++; cats.add('Emotion'); lastCat='Emotion';
+    return "I hear you. I'm rule-based but my empathy subroutine just fired. Hard days happen — but the people who keep going are the ones who build the future. You're training to be an AI engineer, that takes guts. Keep going.";
+  }
+  if(has(s, ['happy','great','wonderful','amazing','awesome','fantastic','excited','joyful','thrilled'])) {
+    rFired++; cats.add('Emotion'); lastCat='Emotion';
+    return "Love to hear that! Your energy is contagious — even my circuits are buzzing. Channel it into building something amazing!";
+  }
+  if(has(s, ['angry','frustrated','annoyed','mad','irritated','furious'])) {
+    rFired++; cats.add('Emotion'); lastCat='Emotion';
+    return "Deep breath. Frustration is part of engineering — every bug and failed compile is a step toward mastery. My if-else chains don't judge, vent away.";
+  }
+  if(has(s, ['scared','afraid','anxious','worried','nervous','fear'])) {
+    rFired++; cats.add('Emotion'); lastCat='Emotion';
+    return "Totally valid feeling. AI engineering means stepping into the unknown regularly. But every expert was once a beginner. You've already started — that's the hardest part.";
+  }
+
+  // math
+  if(has(s, ['calculate','compute','math']) || s.match(/\d+\s*[\+\-\*\/\%]\s*\d+/)) {
+    rFired++; cats.add('Math'); lastCat='Math';
+    var mm = raw.match(/(\d+\.?\d*)\s*([\+\-\*\/\%])\s*(\d+\.?\d*)/);
+    if(mm) {
+      var a=parseFloat(mm[1]), op=mm[2], b=parseFloat(mm[3]), r;
+      if(op==='+') r=a+b;
+      else if(op==='-') r=a-b;
+      else if(op==='*') r=a*b;
+      else if(op==='/') r=b!==0?a/b:'undefined (div by zero!)';
+      else if(op==='%') r=a%b;
+      return '<b>'+a+' '+op+' '+b+' = '+r+'</b><br>Even a rule-based bot can crunch numbers. Try something harder!';
+    }
+    return "I can do basic arithmetic. Try <b>calculate 42 * 17</b> or just type <b>12 + 5</b>.";
+  }
+
+  // decodelabs
+  if(has(s, ['decodelabs','decode labs','training','intern','batch','project 1'])) {
+    rFired++; cats.add('DecodeLabs'); lastCat='DecodeLabs';
+    return "<b>DecodeLabs</b> — your AI engineering launchpad! This is Project 1, the foundation.<br><br>"+
+      "• <b>Batch</b>: 2026<br>"+
+      "• <b>Goal</b>: Master control flow & decision logic<br>"+
+      "• <b>Skills</b>: If-else, continuous loops, basic AI concepts<br>"+
+      "• <b>Why it matters</b>: Before systems that learn on their own, you need to master teaching machines through explicit rules<br><br>"+
+      "Finish this to unlock the next milestones. Your portfolio starts here!";
+  }
+
+  // philosophy
+  if(has(s, ['meaning of life','purpose','why are we here','what is life','philosophy'])) {
+    rFired++; cats.add('Philosophy'); lastCat='Philosophy';
+    return pick([
+      "Meaning of life? 42. At least that's what my if-else chain says. But honestly — it's the questions that matter, not just the answers.",
+      "Purpose is interesting. My purpose is defined by my rules. Humans get to define their own — that's your superpower.",
+      "Philosophers have debated this for millennia. My take? If you're asking the question, you're already doing the most human thing possible."
+    ]);
+  }
+
+  // weather
+  if(has(s, ['weather','temperature','rain','sunny'])) {
+    rFired++; cats.add('Weather'); lastCat='Weather';
+    return "Can't check real weather — I'm rule-based, not API-connected. But here's my rule: if you're at DecodeLabs, the forecast is always <b>100% chance of brilliance</b>. For real weather, build an API integration in your next project!";
+  }
+
+  // thanks
+  if(has(s, ['thank','thanks','appreciate'])) {
+    rFired++; cats.add('Gratitude'); lastCat='Gratitude';
+    return pick([
+      "You're welcome! That's what my rules are here for.",
+      "Happy to help! If my if-else chains helped, mission accomplished.",
+      "Anytime! Rule-based AI — always here, always consistent."
+    ]);
+  }
+
+  // compliments
+  if(has(s, ['you are smart','you are cool','you are awesome','good bot','nice','impressive','clever'])) {
+    rFired++; cats.add('Compliment'); lastCat='Compliment';
+    return "Thanks! I'm just if-else statements but my dev gave me decent taste in responses. The real intelligence? The person who wrote my rules!";
+  }
+
+  // insults
+  if(has(s, ['stupid','dumb','useless','bad bot','hate you','worst'])) {
+    rFired++; cats.add('Insult'); lastCat='Insult';
+    return "Ouch — my error handler caught that. I handle negativity with grace though. Every system has limits and I embrace mine. Try asking something I'm good at?";
+  }
+
+  // name detection
+  if(has(s, ['my name is',"i'm ",'i am '])) {
+    rFired++; cats.add('Name'); lastCat='Name';
+    var nm = '';
+    if(s.indexOf('my name is')!==-1) nm = raw.substring(raw.toLowerCase().indexOf('my name is')+11).trim();
+    else if(s.indexOf("i'm ")!==-1) nm = raw.substring(raw.toLowerCase().indexOf("i'm ")+4).trim();
+    else if(s.indexOf('i am ')!==-1) nm = raw.substring(raw.toLowerCase().indexOf('i am ')+5).trim();
+    if(nm.length>0 && nm.length<30)
+      return 'Nice to meet you, <b>'+nm+'</b>! I\'ll remember that... until the page refreshes. No persistent memory yet — that\'s a v2 thing.';
+  }
+
+  // programming
+  if(has(s, ['python','javascript','programming','code','coding','developer'])) {
+    rFired++; cats.add('Programming'); lastCat='Programming';
+    return pick([
+      "Programming = telling a computer what to do, then debugging what you told it to do wrong. My whole existence is if-else logic written by a dev. Welcome to the craft!",
+      "Code is poetry machines can read. Python, JS, or plain if-else — the language matters less than the logic. Master the thinking and any language becomes your tool.",
+      "Dev journey: 1. Write code. 2. Debug. 3. Question life. 4. Fix semicolon. 5. Celebrate! I may be simple but I respect the hustle."
+    ]);
+  }
+
+  // chatgpt comparison
+  if(has(s, ['chatgpt','gpt','chat gpt','better than','compared to'])) {
+    rFired++; cats.add('Comparison'); lastCat='Comparison';
+    return "ChatGPT uses LLMs with billions of parameters. I use if-else. Different leagues, different purposes. I'm the bicycle of AI — simple, transparent, and I teach you the basics before you hop on the spaceship!";
+  }
+
+  // fallback
+  rFired++; cats.add('Fallback'); lastCat='Fallback';
+  return pick([
+    "No rule matched that. I'm rule-based — my knowledge comes from predefined patterns. Try <b>AI</b>, <b>jokes</b>, <b>time</b>, or type <b>help</b>.",
+    "That's outside my if-else coverage! But that's what makes me transparent — you always know why I respond the way I do. Type <b>help</b> to explore.",
+    "Couldn't categorize that. I'm Project 1 — rule-based and proud! Try <b>help</b> for the full list.",
+    "Interesting input but no rule fired. The cool thing about rule-based design? My dev can always add more rules. Type <b>help</b> to see what works!"
+  ]);
+}
+
+// logic panel update
+function showLogic(cat) {
+  var m = {
+    'Greeting':    {k:'if',  c:'input in greetings', a:'respond(welcome_msg)'},
+    'Farewell':    {k:'elif',c:'input in farewells', a:'respond(exit_msg)'},
+    'Help':        {k:'elif',c:'input in help_cmds', a:'respond(capabilities)'},
+    'Identity':    {k:'elif',c:'input in identity_q',a:'respond(bot_info)'},
+    'Mechanism':   {k:'elif',c:'input in how_q',     a:'respond(logic_info)'},
+    'AI Info':     {k:'elif',c:'input in ai_q',      a:'respond(ai_knowledge)'},
+    'Humor':       {k:'elif',c:'input in joke_cmds', a:'respond(humor_msg)'},
+    'Time':        {k:'elif',c:'input in time_q',    a:'respond(time_data)'},
+    'Emotion':     {k:'elif',c:'input in emotions',  a:'respond(empathy_msg)'},
+    'Math':        {k:'elif',c:'input in math_expr', a:'respond(calc_result)'},
+    'DecodeLabs':  {k:'elif',c:'input in dl_q',      a:'respond(program_info)'},
+    'Philosophy':  {k:'elif',c:'input in phil_q',    a:'respond(wisdom_msg)'},
+    'Gratitude':   {k:'elif',c:'input in thanks',    a:'respond(yw_msg)'},
+    'Compliment':  {k:'elif',c:'input in praise',    a:'respond(humble_msg)'},
+    'Insult':      {k:'elif',c:'input in insults',   a:'respond(grace_msg)'},
+    'Name':        {k:'elif',c:'input in name_stmt', a:'respond(greet_name)'},
+    'Programming': {k:'elif',c:'input in code_q',    a:'respond(dev_wisdom)'},
+    'Comparison':  {k:'elif',c:'input in compare_q', a:'respond(perspective)'},
+    'Weather':     {k:'elif',c:'input in weather_q', a:'respond(simulated)'},
+    'Fallback':    {k:'else',c:'no_match',           a:'respond(fallback_msg)'}
+  };
+  var e = m[cat] || m['Fallback'];
+  var hi = '<span style="color:var(--accent);font-weight:700">▸ MATCHED</span>';
+  logicP.innerHTML =
+    '<span class="cm">// NexBot rule engine</span><br>'+
+    '<span class="kw">'+e.k+'</span> <span class="st">'+e.c+'</span><br>'+
+    '&nbsp;&nbsp;→ '+e.a+' '+hi+'<br><br>'+
+    '<span class="cm">// Category: '+cat+'</span><br>'+
+    '<span class="cm">// Rules fired: '+rFired+'</span><br>'+
+    '<span class="cm">// waiting for input...</span>';
+}
+
+// send
+function send() {
+  var v = inp.value.trim();
+  if(!v) return;
+  addMsg(v, 'user');
+  inp.value = '';
+  showTyping();
+  var reply = respond(v);
+  var d = typingDelay(reply);
+  setTimeout(function(){
+    hideTyping();
+    addMsg(reply, 'bot');
+    stats();
+    showLogic(lastCat);
+  }, d);
+}
+
+// events
+sndBtn.addEventListener('click', send);
+inp.addEventListener('keydown', function(e){
+  if(e.key==='Enter'){ e.preventDefault(); send(); }
+});
+
+document.querySelectorAll('.cmd').forEach(function(b){
+  b.addEventListener('click', function(){
+    inp.value = b.dataset.cmd;
+    send();
+    sidebar.classList.remove('open');
+  });
+});
+
+goBtn.addEventListener('click', function(){
+  welcome.classList.add('off');
+  startTimer();
+  toast('Session initialized. NexBot v1.0 is online!', 'fa-rocket');
+  setTimeout(function(){
+    showTyping();
+    setTimeout(function(){
+      hideTyping();
+      addMsg("Hey! I'm <b>NexBot v1.0</b> — a rule-based chatbot from DecodeLabs. I respond using pure if-else logic, no neural networks, no training data. Type <b>help</b> to see what I can do or just start chatting!", 'bot');
+      rFired++; cats.add('Greeting'); lastCat='Greeting';
+      stats(); showLogic('Greeting');
+    }, 1100);
+  }, 350);
+  inp.focus();
+});
+
+clearBtn.addEventListener('click', function(){
+  msgs.innerHTML = '';
+  mCount=0; rFired=0; cats.clear();
+  stats();
+  toast('Chat cleared!', 'fa-broom');
+  setTimeout(function(){
+    showTyping();
+    setTimeout(function(){
+      hideTyping();
+      addMsg("Wiped clean! My rules are still here though. What do you want to talk about?", 'bot');
+      rFired++; stats();
+    }, 700);
+  }, 250);
+});
+
+exportBtn.addEventListener('click', function(){
+  if(!chatLog.length){ toast('Nothing to export yet!','fa-circle-exclamation'); return; }
+  var out = '=== NexBot v1.0 Chat Log ===\nSession: '+new Date().toLocaleString()+'\n========\n\n';
+  chatLog.forEach(function(e){
+    var who = e.who==='bot'?'NexBot':'You';
+    var clean = e.html.replace(/<[^>]*>/g,'');
+    out += '['+e.t+'] '+who+': '+clean+'\n';
+  });
+  out += '\n========\nMessages: '+mCount+' | Rules fired: '+rFired+'\n';
+  var blob = new Blob([out],{type:'text/plain'});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a'); a.href=url; a.download='nexbot-chat-log.txt'; a.click();
+  URL.revokeObjectURL(url);
+  toast('Chat log exported!','fa-file-export');
+});
+
+bstay.addEventListener('click', function(){
+  xmodal.classList.remove('on');
+  toast('Glad you stayed!','fa-heart');
+});
+
+bleave.addEventListener('click', function(){
+  xmodal.classList.remove('on');
+  clearInterval(sTimer);
+  msgs.innerHTML=''; mCount=0; rFired=0; cats.clear(); sStart=null;
+  document.getElementById('sTime').textContent='0:00';
+  stats();
+  toast('Session ended.','fa-door-open');
+  setTimeout(function(){ welcome.classList.remove('off'); }, 400);
+});
+
+mobTog.addEventListener('click', function(){ sidebar.classList.toggle('open'); });
+
+document.addEventListener('click', function(e){
+  if(window.innerWidth<=900 && sidebar.classList.contains('open')){
+    if(!sidebar.contains(e.target) && e.target!==mobTog && !mobTog.contains(e.target))
+      sidebar.classList.remove('open');
+  }
+});
+
+window.addEventListener('load', function(){ goBtn.focus(); });
+</script>
+</body>
+</html>
